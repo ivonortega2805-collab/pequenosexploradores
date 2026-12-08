@@ -3,1133 +3,325 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Geometría Analítica y Teoría de Grafos en Tenango del Valle</title>
-    
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    
-    <!-- Google Fonts & Font Awesome Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>Pequeños Exploradores | Plataforma Educativa Interactiva</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        lightBg: '#f8fafc',
-                        lightCard: '#ffffff',
-                        brandPrimary: '#2563eb',
-                        brandSuccess: '#059669',
-                        brandWarning: '#d97706',
-                        brandAccent: '#7c3aed',
-                    },
-                    fontFamily: {
-                        sans: ['Plus Jakarta Sans', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace']
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <style>
-        html, body {
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f1f5f9;
-            color: #1e293b;
-        }
-
-        #app-container {
-            display: flex;
-            height: 100vh;
-            width: 100vw;
-            position: relative;
-        }
-
-        #map {
-            flex-grow: 1;
-            height: 100%;
-            z-index: 1;
-            background: #e2e8f0;
-        }
-
-        .light-panel {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-right: 1px solid rgba(226, 232, 240, 0.8);
-            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.05);
-        }
-
-        .custom-node-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            color: white;
-            font-weight: 700;
-            font-size: 13px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15), 0 0 0 3px rgba(255,255,255,0.9);
-            transition: transform 0.2s ease;
-        }
-        .custom-node-icon:hover {
-            transform: scale(1.25);
-            z-index: 1000 !important;
-        }
-
-        .midpoint-node-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(135deg, #db2777, #7c3aed);
-            border-radius: 50%;
-            color: white;
-            font-weight: 800;
-            font-size: 12px;
-            box-shadow: 0 0 15px rgba(219, 39, 119, 0.5), 0 0 0 3px #ffffff;
-            animation: pulse-ring 2s infinite;
-        }
-
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(219, 39, 119, 0.6), 0 0 0 3px white; }
-            70% { box-shadow: 0 0 0 14px rgba(219, 39, 119, 0), 0 0 0 3px white; }
-            100% { box-shadow: 0 0 0 0 rgba(219, 39, 119, 0), 0 0 0 3px white; }
-        }
-
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        @media (max-width: 768px) {
-            #sidebar {
-                position: absolute;
-                bottom: 0;
-                left: 0;
-                right: 0;
-                height: 60vh;
-                width: 100% !important;
-                z-index: 1000;
-                border-top: 1px solid rgba(226, 232, 240, 0.8);
-                border-radius: 1.5rem 1.5rem 0 0;
-            }
-        }
-    </style>
+    <!-- CSS de Flask -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="text-slate-800">
+<body>
 
-    <div id="app-container">
-        
-        <!-- SIDEBAR DE NAVEGACIÓN Y HERRAMIENTAS -->
-        <aside id="sidebar" class="w-full md:w-[450px] flex flex-col light-panel shrink-0 z-20 relative">
-            
-            <!-- Encabezado de la App -->
-            <div class="p-4 border-b border-slate-200 bg-white/80 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
-                        <i class="fa-solid fa-draw-polygon text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-bold text-base text-slate-900 leading-tight">Geometría & Grafos</h1>
-                        <p class="text-xs text-blue-600 font-semibold">Tenango del Valle, Estado de México</p>
-                    </div>
+    <!-- NAVBAR SUPERIOR -->
+    <header class="navbar">
+        <div class="logo-container" onclick="mostrarPantalla('inicio')">
+            <i class="fa-solid fa-earth-americas logo-icon"></i>
+            <h1>Pequeños Exploradores</h1>
+        </div>
+        <div class="user-stats">
+            <div class="stat-badge stars-badge" title="Tus Estrellas">
+                <i class="fa-solid fa-star"></i> <span id="contador-estrellas">0</span>
+            </div>
+            <div class="stat-badge level-badge" title="Nivel Actual">
+                <i class="fa-solid fa-trophy"></i> <span id="nivel-usuario">Nivel 1</span>
+            </div>
+            <button class="btn-auth-header" onclick="abrirModalAuth()"><i class="fa-solid fa-user-lock"></i> <span id="lbl-sesion">Cuenta / Portal Tutores</span></button>
+        </div>
+    </header>
+
+    <!-- BARRA NAVEGACIÓN INFERIOR -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="mostrarPantalla('inicio')" id="btn-nav-inicio"><i class="fa-solid fa-house"></i><span>Inicio</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('materias')" id="btn-nav-materias"><i class="fa-solid fa-book-bookmark"></i><span>Materias</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('matematicas')" id="btn-nav-matematicas"><i class="fa-solid fa-calculator"></i><span>Mate</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('lecturas')" id="btn-nav-lecturas"><i class="fa-solid fa-book-open"></i><span>Lectura</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('valores')" id="btn-nav-valores"><i class="fa-solid fa-heart"></i><span>Valores</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('habitos')" id="btn-nav-habitos"><i class="fa-solid fa-list-check"></i><span>Hábitos</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('tienda')" id="btn-nav-tienda"><i class="fa-solid fa-gift"></i><span>Premios</span></button>
+        <button class="nav-item" onclick="mostrarPantalla('perfil-nino')" id="btn-nav-perfil-nino"><i class="fa-solid fa-user-astronaut"></i><span>Mi Perfil</span></button>
+    </nav>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="main-container">
+
+        <!-- VISTA INICIO -->
+        <section id="sec-inicio" class="content-section active">
+            <div class="welcome-banner">
+                <div class="welcome-text">
+                    <h2>¡Hola, <span id="nombre-nino-activo">Explorador</span>! 🚀</h2>
+                    <p>Aprende, acumula estrellas y canjea increíbles recompensas.</p>
                 </div>
-                <!-- Botón Mi Ubicación -->
-                <button id="btn-geolocation" onclick="getUserLocation()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-xl font-semibold flex items-center gap-1.5 transition shadow-md shadow-blue-600/20 active:scale-95">
-                    <i class="fa-solid fa-location-crosshairs text-amber-200"></i>
-                    <span>📍 Mi Ubicación</span>
-                </button>
+                <div class="welcome-illustration"><i class="fa-solid fa-rocket floating"></i></div>
             </div>
 
-            <!-- Navegación por Pestañas -->
-            <div class="flex border-b border-slate-200 bg-slate-100 p-1.5 gap-1.5">
-                <button onclick="switchTab('tab-calcs')" id="btn-tab-calcs" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
-                    <i class="fa-solid fa-calculator"></i>
-                    <span>Cálculos</span>
-                </button>
-                <button onclick="switchTab('tab-quiz')" id="btn-tab-quiz" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                    <span>Quiz</span>
-                </button>
-                <button onclick="switchTab('tab-theory')" id="btn-tab-theory" class="tab-btn flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>Teoría</span>
-                </button>
+            <div class="modules-grid">
+                <div class="module-card card-materias" onclick="mostrarPantalla('materias')">
+                    <i class="fa-solid fa-shapes card-icon"></i>
+                    <h3>Materias Escolares</h3>
+                    <p>Español, Ciencias, Historia, Geografía y Ética.</p>
+                </div>
+                <div class="module-card card-mate" onclick="mostrarPantalla('matematicas')">
+                    <i class="fa-solid fa-brain card-icon"></i>
+                    <h3>Retos Matemáticos</h3>
+                    <p>Sumas, Restas, Multiplicaciones, Divisiones y Fracciones.</p>
+                </div>
+                <div class="module-card card-lectura" onclick="mostrarPantalla('lecturas')">
+                    <i class="fa-solid fa-book-reader card-icon"></i>
+                    <h3>Lecturas y Cuentos</h3>
+                    <p>Historias detalladas con cuestionarios de comprensión.</p>
+                </div>
+                <div class="module-card card-valores" onclick="mostrarPantalla('valores')">
+                    <i class="fa-solid fa-heart-circle-check card-icon"></i>
+                    <h3>Valores Humanos</h3>
+                    <p>Empatía, Respeto, Honestidad, Responsabilidad y más.</p>
+                </div>
+                <div class="module-card card-habitos" onclick="mostrarPantalla('habitos')">
+                    <i class="fa-solid fa-star card-icon"></i>
+                    <h3>Hábitos Diarios</h3>
+                    <p>Gana estrellas ordenando tu cuarto y ayudando en casa.</p>
+                </div>
+                <div class="module-card card-tienda" onclick="mostrarPantalla('tienda')">
+                    <i class="fa-solid fa-award card-icon"></i>
+                    <h3>Tienda de Premios</h3>
+                    <p>Desbloquea insignias, trofeos y avatares por tus estrellas.</p>
+                </div>
+                <div class="module-card card-perfil" onclick="mostrarPantalla('perfil-nino')">
+                    <i class="fa-solid fa-user-astronaut card-icon"></i>
+                    <h3>Mi Perfil de Explorador</h3>
+                    <p>Mira tu avatar, nivel, estrellas y tu código QR.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA PERFIL DEL NIÑO -->
+        <section id="sec-perfil-nino" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-id-card"></i> Mi Perfil de Explorador</h2>
+                <p>Aquí puedes consultar tu información personal y tus avances.</p>
             </div>
 
-            <!-- CONTENIDO DE LAS PESTAÑAS -->
-            <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50">
-                
-                <!-- PESTAÑA 1: CÁLCULOS, GRAFOS Y PUNTO MEDIO -->
-                <div id="tab-calcs" class="tab-content space-y-4">
+            <div class="child-profile-card">
+                <div class="avatar-large">
+                    <i class="fa-solid fa-user-astronaut"></i>
+                </div>
+                <div class="child-profile-info">
+                    <h2 id="pnino-nombre">Explorador</h2>
+                    <p class="badge-grado" id="pnino-grado">Sin Grado Registrado</p>
                     
-                    <!-- Control de Nodos del Grafo Malla (A a K) -->
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5 shadow-sm">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-network-wired text-blue-600"></i> Red de Nodos (Malla)
-                            </span>
-                            <span id="node-count-badge" class="bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold">11 Nodos</span>
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <i class="fa-solid fa-cake-candles"></i>
+                            <span id="pnino-edad">--</span>
+                            <small>Edad</small>
                         </div>
-                        <p class="text-[11px] text-slate-500">Haz clic en el mapa para añadir nuevos nodos o utiliza los 11 nodos interconectados (A-K).</p>
-                        <div class="flex gap-2">
-                            <button onclick="resetGraph()" class="flex-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl font-bold transition flex items-center justify-center gap-1 border border-slate-200">
-                                <i class="fa-solid fa-rotate-left text-slate-500"></i> Reiniciar Malla (A-K)
-                            </button>
+                        <div class="stat-box">
+                            <i class="fa-solid fa-star"></i>
+                            <span id="pnino-estrellas">0</span>
+                            <small>Estrellas</small>
                         </div>
-                    </div>
-
-                    <!-- MÓDULO 1: DISTANCIA Y PUNTO MEDIO -->
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-4 shadow-sm">
-                        <h2 class="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
-                            <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-extrabold">1</span>
-                            Distancia y Punto Medio (M)
-                        </h2>
-
-                        <!-- Seleccionadores de Nodos -->
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nodo Origen (P1):</label>
-                                <select id="select-p1" onchange="calculateGeometry()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-blue-600 focus:bg-white transition">
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nodo Destino (P2):</label>
-                                <select id="select-p2" onchange="calculateGeometry()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-blue-600 focus:bg-white transition">
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Resultados de Geometría Analítica -->
-                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2">
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-600 font-medium">Distancia Cartesiana (d):</span>
-                                <span id="res-dist-2d" class="font-mono text-emerald-600 font-bold">-</span>
-                            </div>
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-600 font-medium">Distancia Real Estimada:</span>
-                                <span id="res-dist-real" class="font-mono text-cyan-700 font-bold">-</span>
-                            </div>
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-600 font-medium">Coordenadas Punto Medio (M):</span>
-                                <span id="res-midpoint" class="font-mono text-pink-600 font-bold">-</span>
-                            </div>
-                        </div>
-
-                        <!-- Procedimiento Desplegable de Distancia y Punto Medio -->
-                        <div>
-                            <button onclick="toggleContainer('proc-geometry-container')" class="w-full text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 py-2.5 px-3 rounded-xl font-bold flex items-center justify-between transition border border-blue-200">
-                                <span>👁️ Ver Procedimiento Matemático</span>
-                                <i class="fa-solid fa-chevron-down text-blue-500 text-xs"></i>
-                            </button>
-                            <div id="proc-geometry-container" class="hidden mt-3 p-3.5 bg-slate-900 text-slate-200 rounded-xl border border-slate-800 text-xs space-y-3 shadow-inner">
-                                <div>
-                                    <h4 class="font-bold text-blue-400 mb-1">1. Cálculo de Distancia entre P1 y P2:</h4>
-                                    <div class="bg-slate-950 p-2.5 rounded-lg text-center text-emerald-300 font-mono text-[11px] border border-slate-800">
-                                        d = &radic;((x<sub>2</sub> - x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> - y<sub>1</sub>)<sup>2</sup>)
-                                    </div>
-                                    <div id="math-dist-sub" class="bg-slate-950/60 p-2.5 rounded-lg mt-1 font-mono text-[11px] text-slate-300 leading-relaxed border border-slate-800"></div>
-                                </div>
-                                <div class="border-t border-slate-800 pt-2">
-                                    <h4 class="font-bold text-pink-400 mb-1">2. Cálculo de Coordenadas del Punto Medio M:</h4>
-                                    <div class="bg-slate-950 p-2.5 rounded-lg text-center text-pink-300 font-mono text-[11px] border border-slate-800">
-                                        M = ((x<sub>1</sub> + x<sub>2</sub>) / 2, (y<sub>1</sub> + y<sub>2</sub>) / 2)
-                                    </div>
-                                    <div id="math-mid-sub" class="bg-slate-950/60 p-2.5 rounded-lg mt-1 font-mono text-[11px] text-slate-300 leading-relaxed border border-slate-800"></div>
-                                </div>
-                            </div>
+                        <div class="stat-box">
+                            <i class="fa-solid fa-trophy"></i>
+                            <span id="pnino-nivel">1</span>
+                            <small>Nivel</small>
                         </div>
                     </div>
 
-                    <!-- MÓDULO 2: RUTAS EN GRAFOS (RUTA MÁS CORTA VS RUTA MÁS LARGA) -->
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-4 shadow-sm">
-                        <h2 class="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-extrabold">2</span>
-                            Teoría de Grafos: Rutas
-                        </h2>
-
-                        <!-- Selección de Ruta -->
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nodo Origen:</label>
-                                <select id="select-graph-start" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-600 focus:bg-white transition">
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nodo Destino:</label>
-                                <select id="select-graph-end" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-600 focus:bg-white transition">
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Resumen de Rutas -->
-                        <div class="space-y-2.5">
-                            <!-- Ruta Corta -->
-                            <div class="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center justify-between">
-                                <div>
-                                    <div class="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-bolt text-emerald-600"></i> Ruta Más Corta (Dijkstra)
-                                    </div>
-                                    <div id="route-short-path" class="text-xs font-mono text-slate-700 mt-0.5">---</div>
-                                </div>
-                                <div id="route-short-dist" class="text-sm font-bold text-emerald-700 font-mono">0.00 km</div>
-                            </div>
-                            
-                            <!-- Ruta Larga -->
-                            <div class="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl flex items-center justify-between">
-                                <div>
-                                    <div class="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-route text-amber-600"></i> Ruta Alternativa / Más Larga
-                                    </div>
-                                    <div id="route-long-path" class="text-xs font-mono text-slate-700 mt-0.5">---</div>
-                                </div>
-                                <div id="route-long-dist" class="text-sm font-bold text-amber-700 font-mono">0.00 km</div>
-                            </div>
-                        </div>
-
-                        <!-- Procedimiento Desglosado de Rutas -->
-                        <div>
-                            <button onclick="toggleContainer('proc-route-container')" class="w-full text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 py-2.5 px-3 rounded-xl font-bold flex items-center justify-between transition border border-emerald-200">
-                                <span>📐 Ver Desglose de Tramos (Suma)</span>
-                                <i class="fa-solid fa-chevron-down text-emerald-600 text-xs"></i>
-                            </button>
-                            <div id="proc-route-container" class="hidden mt-3 p-3.5 bg-slate-900 text-slate-200 rounded-xl border border-slate-800 text-xs space-y-3 shadow-inner">
-                                <h4 class="font-bold text-emerald-400 border-b border-slate-800 pb-1">Suma Acumulada por Tramos:</h4>
-                                <div id="route-step-by-step" class="space-y-2 font-mono text-[11px]">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Botones de Acción para Rutas -->
-                        <div class="grid grid-cols-2 gap-2.5 pt-1">
-                            <button onclick="calculateGraphRoutes('shortest')" 
-                                    class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 active:scale-95">
-                                <i class="fa-solid fa-bolt"></i> Ruta Más Corta
-                            </button>
-
-                            <button onclick="calculateGraphRoutes('longest')" 
-                                    class="py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-amber-600/20 active:scale-95">
-                                <i class="fa-solid fa-route"></i> Ruta Más Larga
-                            </button>
-                        </div>
-
+                    <div class="qr-container-box">
+                        <h4><i class="fa-solid fa-qrcode"></i> Credencial Digital y Carnet</h4>
+                        <p>Escanea este código QR con cualquier celular para consultar la Ficha Oficial de Logros:</p>
+                        <div class="qr-code-text" id="pnino-qr-code">EXPLORADOR-0000000000</div>
+                        <div id="pnino-qr-img-box" class="qr-image-holder"></div>
                     </div>
                 </div>
-
-                <!-- PESTAÑA 2: CUESTIONARIO Y EVALUACIÓN (QUIZ) -->
-                <div id="tab-quiz" class="tab-content hidden space-y-4">
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-4 shadow-sm">
-                        
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <h2 class="text-xs font-bold text-slate-900 flex items-center gap-2 uppercase tracking-wide">
-                                <i class="fa-solid fa-pen-ruler text-purple-600"></i> Evaluation & Cuestionario
-                            </h2>
-                            <button onclick="generateNewQuizQuestion()" class="text-xs bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-xl font-bold transition shadow-sm">
-                                <i class="fa-solid fa-shuffle mr-1"></i> Nueva Pregunta
-                            </button>
-                        </div>
-
-                        <!-- Tarjeta del Problema -->
-                        <div class="bg-purple-50/50 rounded-2xl p-4 border border-purple-200/60 space-y-3">
-                            <div class="flex items-center gap-2">
-                                <span id="quiz-type-badge" class="bg-purple-100 text-purple-700 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase border border-purple-200">Distancia / Punto Medio</span>
-                            </div>
-                            <p id="quiz-question-text" class="text-xs text-slate-700 leading-relaxed font-semibold">
-                                Cargando pregunta del cuestionario...
-                            </p>
-
-                            <!-- Formulario de Respuesta -->
-                            <div class="pt-2 space-y-2 border-t border-purple-200/40">
-                                <label id="quiz-input-label" class="block text-[11px] font-bold text-slate-600">Ingresa tu respuesta (número o valor pedido):</label>
-                                <div class="flex gap-2">
-                                    <input type="number" step="0.0001" id="quiz-user-input" placeholder="Ej. 0.45" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-purple-600 shadow-sm">
-                                    <button onclick="evaluateQuizAnswer()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition active:scale-95 shadow-md shadow-purple-600/20">
-                                        Enviar
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Badge Limpio de Retroalimentación -->
-                        <div id="quiz-feedback-badge" class="hidden p-3.5 rounded-xl text-center font-bold text-sm transition-all duration-300 border">
-                        </div>
-
-                        <!-- Botón Independiente "Ver Procedimiento" -->
-                        <div>
-                            <button id="btn-quiz-procedure" onclick="toggleContainer('quiz-procedure-container')" class="w-full text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 py-2.5 px-3 rounded-xl font-bold flex items-center justify-between transition border border-purple-200">
-                                <span>👁️ Ver Procedimiento Paso a Paso</span>
-                                <i class="fa-solid fa-chevron-down text-purple-600 text-xs"></i>
-                            </button>
-
-                            <!-- Contenedor del Desglose Matemático -->
-                            <div id="quiz-procedure-container" class="hidden mt-3 p-3.5 bg-slate-900 text-slate-200 rounded-xl border border-slate-800 text-xs space-y-3 shadow-inner">
-                                <h4 class="font-bold text-purple-400 border-b border-slate-800 pb-1">Desarrollo Aritmético Explicado:</h4>
-                                <div id="quiz-proc-formula" class="bg-slate-950 p-2.5 rounded-lg font-mono text-center text-purple-300 border border-slate-800"></div>
-                                <div id="quiz-proc-substitution" class="bg-slate-950/60 p-2.5 rounded-lg font-mono text-[11px] leading-relaxed border border-slate-800"></div>
-                                <div id="quiz-proc-result" class="font-bold text-emerald-400 text-right pt-2 border-t border-slate-800"></div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- PESTAÑA 3: TEORÍA COMPLETA SIN LATEX -->
-                <div id="tab-theory" class="tab-content hidden space-y-4">
-                    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-4 text-xs text-slate-700 leading-relaxed shadow-sm">
-                        
-                        <h2 class="text-xs font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2.5 uppercase tracking-wide">
-                            <i class="fa-solid fa-book-bookmark text-blue-600"></i> Conceptos Clave
-                        </h2>
-
-                        <!-- Concepto 1 -->
-                        <div class="space-y-1.5">
-                            <h3 class="font-bold text-blue-600 text-xs">1. Distancia entre Dos Puntos</h3>
-                            <p class="text-slate-600">En el plano cartesiano, la distancia d entre los puntos P1(x1, y1) y P2(x2, y2) se calcula derivándola del Teorema de Pitágoras:</p>
-                            <div class="bg-slate-50 p-2.5 rounded-xl text-center text-emerald-700 font-mono text-[11px] my-1 border border-slate-200">
-                                d = &radic;((x<sub>2</sub> - x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> - y<sub>1</sub>)<sup>2</sup>)
-                            </div>
-                        </div>
-
-                        <!-- Concepto 2 -->
-                        <div class="space-y-1.5 border-t border-slate-100 pt-3">
-                            <h3 class="font-bold text-pink-600 text-xs">2. Coordenadas del Punto Medio (M)</h3>
-                            <p class="text-slate-600">El punto medio M representa el centro exacto del segmento de recta que une P1 y P2. Sus coordenadas se obtienen mediante el promedio simple de las coordenadas x e y:</p>
-                            <div class="bg-slate-50 p-2.5 rounded-xl text-center text-pink-700 font-mono text-[11px] my-1 border border-slate-200">
-                                M = ((x<sub>1</sub> + x<sub>2</sub>) / 2, (y<sub>1</sub> + y<sub>2</sub>) / 2)
-                            </div>
-                        </div>
-
-                        <!-- Concepto 3 -->
-                        <div class="space-y-1.5 border-t border-slate-100 pt-3">
-                            <h3 class="font-bold text-emerald-700 text-xs">3. Algoritmo de Dijkstra para Ruta Más Corta</h3>
-                            <p class="text-slate-600">Dijkstra es un algoritmo que encuentra el camino óptimo (de menor distancia acumulada) entre un nodo inicial y cualquier otro nodo dentro de un grafo ponderado interconectado.</p>
-                        </div>
-
-                    </div>
-                </div>
-
             </div>
+        </section>
 
-            <!-- Footer Informativo -->
-            <div class="p-3 bg-white border-t border-slate-200 text-[10px] text-slate-500 text-center font-medium">
-                Tenango del Valle, Estado de México &bull; Geometría Analítica e Interactiva
+        <!-- VISTA MATERIAS -->
+        <section id="sec-materias" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-book-bookmark"></i> Materias Escolares de Primaria</h2>
+                <p>Información clara, explicaciones interactivas e imágenes educativas.</p>
             </div>
-        </aside>
+            <div class="tabs-sub">
+                <button class="sub-tab active" id="btn-subtab-espanol" onclick="cargarMateria('espanol')">Español</button>
+                <button class="sub-tab" id="btn-subtab-ciencias" onclick="cargarMateria('ciencias')">Ciencias Naturales</button>
+                <button class="sub-tab" id="btn-subtab-geografia" onclick="cargarMateria('geografia')">Geografía</button>
+                <button class="sub-tab" id="btn-subtab-historia" onclick="cargarMateria('historia')">Historia</button>
+                <button class="sub-tab" id="btn-subtab-civica" onclick="cargarMateria('civica')">Formación Cívica y Ética</button>
+            </div>
+            <div id="materia-contenido-box" class="subject-card-box"></div>
+        </section>
 
-        <!-- MAPA PRINCIPAL -->
-        <main id="map"></main>
+        <!-- VISTA MATEMÁTICAS -->
+        <section id="sec-matematicas" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-calculator"></i> Arena de Matemáticas</h2>
+                <p>Acepta retos y demuestra tus habilidades operativas.</p>
+            </div>
+            <div class="math-menu">
+                <button class="math-mode-btn" onclick="iniciarJuegoMate('suma')">Sumas (+)</button>
+                <button class="math-mode-btn" onclick="iniciarJuegoMate('resta')">Restas (-)</button>
+                <button class="math-mode-btn" onclick="iniciarJuegoMate('multiplicacion')">Multiplicaciones (×)</button>
+                <button class="math-mode-btn" onclick="iniciarJuegoMate('division')">Divisiones (÷)</button>
+                <button class="math-mode-btn" onclick="iniciarJuegoMate('fracciones')">Fracciones (½)</button>
+            </div>
+            <div id="arena-mate" class="quiz-box hidden" style="margin-top:20px;">
+                <h3 id="pregunta-mate-txt">5 + 3 = ?</h3>
+                <input type="number" id="resp-mate-input" class="input-std" placeholder="Respuesta" style="max-width: 200px; margin: 10px auto;">
+                <br>
+                <button class="btn-primary" onclick="verificarRespuestaMate()">Comprobar</button>
+                <p id="feedback-mate" class="feedback-msg" style="margin-top:10px; font-weight:600;"></p>
+            </div>
+        </section>
 
+        <!-- VISTA LECTURAS LARGAS -->
+        <section id="sec-lecturas" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-book-open"></i> Biblioteca de Cuentos Largos</h2>
+                <p>Lee con atención para responder el cuestionario y ganar 5 estrellas.</p>
+            </div>
+            <div id="grid-lecturas" class="articles-grid"></div>
+        </section>
+
+        <!-- VISTA VALORES -->
+        <section id="sec-valores" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-heart"></i> Módulo de Valores y Convivencia</h2>
+                <p>Tarjetas estilizadas y simulador de toma de decisiones cotidianas.</p>
+            </div>
+            <div id="grid-valores-tarjetas" class="values-grid"></div>
+        </section>
+
+        <!-- VISTA HÁBITOS -->
+        <section id="sec-habitos" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-list-check"></i> Retos y Hábitos Diarios</h2>
+                <p>Completa tus hábitos cumplidos de hoy para ganar estrellas al instante.</p>
+            </div>
+            <div class="checklist-card">
+                <div class="habit-item">
+                    <span>🛏️ ¿Ya tendiste tu cama hoy?</span>
+                    <button class="btn-star" onclick="completarHabito(this, 1)">¡Sí! (+1 ⭐)</button>
+                </div>
+                <div class="habit-item">
+                    <span>🧸 ¿Ya ordenaste tus juguetes y útiles?</span>
+                    <button class="btn-star" onclick="completarHabito(this, 1)">¡Sí! (+1 ⭐)</button>
+                </div>
+                <div class="habit-item">
+                    <span>🧹 ¿Ya ayudaste en una tarea de la casa?</span>
+                    <button class="btn-star" onclick="completarHabito(this, 1)">¡Sí! (+1 ⭐)</button>
+                </div>
+                <div class="habit-item">
+                    <span>🏃‍♂️ ¿Realizaste actividad física o jugaste al aire libre?</span>
+                    <button class="btn-star" onclick="completarHabito(this, 1)">¡Sí! (+1 ⭐)</button>
+                </div>
+                <div class="habit-item">
+                    <span>📖 ¿Leíste al menos 15 minutos hoy?</span>
+                    <button class="btn-star" onclick="completarHabito(this, 1)">¡Sí! (+1 ⭐)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA TIENDA -->
+        <section id="sec-tienda" class="content-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-gift"></i> Tienda de Recompensas por Estrellas</h2>
+                <p>Canjea tus estrellas por medallas, trofeos e insignias exclusivas.</p>
+            </div>
+            <div class="rewards-grid" id="grid-recompensas"></div>
+        </section>
+
+    </main>
+
+    <!-- MODAL CARNET / FICHA PÚBLICA DEL EXPLORADOR -->
+    <div class="modal-overlay" id="modal-ficha-publica">
+        <div class="modal-card text-center" style="max-width: 400px; border: 3px solid var(--primary, #4A90E2); border-radius: 20px;">
+            <button class="modal-close" onclick="cerrarModalFicha()">&times;</button>
+            <i class="fa-solid fa-graduation-cap" style="font-size: 3rem; color: var(--primary, #4A90E2); margin-top: 10px;"></i>
+            <h2 style="margin: 10px 0 5px 0;">Ficha de Explorador</h2>
+            <p style="font-size: 0.9rem; color: #666;">Credencial Académica Oficial</p>
+            <hr style="margin: 15px 0; border: 0; border-top: 1px dashed #ccc;">
+            
+            <h3 id="modal-ficha-nombre" style="font-size: 1.5rem; color: #2C3E50;">Explorador</h3>
+            <p id="modal-ficha-grado" style="font-weight: 600; color: #7F8C8D; margin-bottom: 15px;">-</p>
+
+            <div style="display: flex; justify-content: space-around; background: #F8F9FA; padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                <div>
+                    <i class="fa-solid fa-star" style="color: #F1C40F; font-size: 1.2rem;"></i>
+                    <h4 id="modal-ficha-estrellas" style="margin: 5px 0 0 0;">0</h4>
+                    <small>Estrellas</small>
+                </div>
+                <div>
+                    <i class="fa-solid fa-trophy" style="color: #E67E22; font-size: 1.2rem;"></i>
+                    <h4 id="modal-ficha-nivel" style="margin: 5px 0 0 0;">1</h4>
+                    <small>Nivel</small>
+                </div>
+                <div>
+                    <i class="fa-solid fa-cake-candles" style="color: #E74C3C; font-size: 1.2rem;"></i>
+                    <h4 id="modal-ficha-edad" style="margin: 5px 0 0 0;">--</h4>
+                    <small>Edad</small>
+                </div>
+            </div>
+            
+            <small style="color: #95A5A6; display: block; word-break: break-all;" id="modal-ficha-qr">-</small>
+        </div>
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <script>
-        /* ==========================================================================
-           CONFIGURACIÓN INICIAL & NODOS EN TENANGO DEL VALLE (MALLA A-K)
-           ========================================================================== */
-        
-        const TENANGO_CENTER = [19.1092, -99.5898];
-        
-        let map;
-        let layerGroupNodes, layerGroupEdges, layerGroupRoutes, layerGroupHighlights;
-
-        // 11 Nodos Interconectados en Tenango del Valle (Malla A a K)
-        const INITIAL_NODES = [
-            { id: 'A', name: 'Palacio Municipal', lat: 19.1092, lng: -99.5898, color: '#2563eb' },
-            { id: 'B', name: 'Teatro Municipal', lat: 19.1075, lng: -99.5880, color: '#059669' },
-            { id: 'C', name: 'Plaza Principal', lat: 19.1110, lng: -99.5915, color: '#d97706' },
-            { id: 'D', name: 'Teotenango (Zona Arq.)', lat: 19.1040, lng: -99.5960, color: '#7c3aed' },
-            { id: 'E', name: 'Mercado Municipal', lat: 19.1125, lng: -99.5865, color: '#db2777' },
-            { id: 'F', name: 'Unidad Deportiva', lat: 19.1150, lng: -99.5940, color: '#0891b2' },
-            { id: 'G', name: 'Hospital General', lat: 19.1020, lng: -99.5840, color: '#dc2626' },
-            { id: 'H', name: 'Glorieta de Entrada', lat: 19.1180, lng: -99.5820, color: '#65a30d' },
-            { id: 'I', name: 'Barrio de Santiago', lat: 19.1060, lng: -99.5910, color: '#9333ea' },
-            { id: 'J', name: 'Calzada de las Jotas', lat: 19.1140, lng: -99.5890, color: '#ea580c' },
-            { id: 'K', name: 'Parque Ecológico', lat: 19.0990, lng: -99.5920, color: '#0d9488' }
-        ];
-
-        // Definición explícita de aristas para formar la malla interconectada
-        const MESH_CONNECTIONS = [
-            ['A', 'B'], ['A', 'C'], ['A', 'E'], ['A', 'I'],
-            ['B', 'D'], ['B', 'G'], ['B', 'I'],
-            ['C', 'E'], ['C', 'F'], ['C', 'J'], ['C', 'I'],
-            ['D', 'K'], ['D', 'I'], ['D', 'G'],
-            ['E', 'H'], ['E', 'J'],
-            ['F', 'J'], ['F', 'K'],
-            ['G', 'K'],
-            ['H', 'J'],
-            ['I', 'K']
-        ];
-
-        let nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
-        let customNodeIndex = 1;
-        let currentQuiz = null;
-
-        /* ==========================================================================
-           INICIALIZACIÓN DEL MAPA CON CAPA SATELITAL ESRI HÍBRIDA
-           ========================================================================== */
-        
-        window.onload = function() {
-            initMap();
-            loadPresetGraph();
-            generateNewQuizQuestion();
-        };
-
-        function initMap() {
-            map = L.map('map', {
-                center: TENANGO_CENTER,
-                zoom: 15,
-                zoomControl: false
-            });
-
-            L.control.zoom({ position: 'topright' }).addTo(map);
-
-            // Capa Esri World Imagery (Imágenes de Satélite Reales)
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                attribution: 'Tiles &copy; Esri',
-                maxZoom: 19
-            }).addTo(map);
-
-            // Capa Esri World Transportation (Calles y Nombres)
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-                maxZoom: 19
-            }).addTo(map);
-
-            layerGroupEdges = L.layerGroup().addTo(map);
-            layerGroupRoutes = L.layerGroup().addTo(map);
-            layerGroupHighlights = L.layerGroup().addTo(map);
-            layerGroupNodes = L.layerGroup().addTo(map);
-
-            map.on('click', onMapClick);
-        }
-
-        /* ==========================================================================
-           GESTIÓN DEL GRAFO Y DIBUJADO DE LA MALLA
-           ========================================================================== */
-
-        function loadPresetGraph() {
-            updateNodeSelects();
-            renderMapElements();
-            calculateGeometry();
-            calculateGraphRoutes();
-        }
-
-        function renderMapElements() {
-            layerGroupNodes.clearLayers();
-            layerGroupEdges.clearLayers();
-
-            // Dibujar Aristas de la Malla
-            MESH_CONNECTIONS.forEach(([id1, id2]) => {
-                const n1 = nodes.find(n => n.id === id1);
-                const n2 = nodes.find(n => n.id === id2);
-
-                if (n1 && n2) {
-                    const distKm = getFlatDistanceKm(n1.lat, n1.lng, n2.lat, n2.lng);
-                    const line = L.polyline([[n1.lat, n1.lng], [n2.lat, n2.lng]], {
-                        color: 'rgba(37, 99, 235, 0.5)',
-                        weight: 2.5,
-                        dashArray: '5, 5'
-                    });
-                    line.bindTooltip(`${distKm.toFixed(2)} km`, { permanent: false, opacity: 0.9 });
-                    layerGroupEdges.addLayer(line);
-                }
-            });
-
-            // Dibujar Nodos con DivIcon Coloridos
-            nodes.forEach(node => {
-                const icon = L.divIcon({
-                    className: 'custom-node-icon',
-                    html: `<div style="background-color: ${node.color}; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">${node.id}</div>`,
-                    iconSize: [28, 28],
-                    iconAnchor: [14, 14]
-                });
-
-                const marker = L.marker([node.lat, node.lng], { icon: icon });
-                marker.bindPopup(`
-                    <div class="text-slate-950 p-1 font-sans">
-                        <strong class="text-sm font-bold">${node.id}: ${node.name}</strong><br>
-                        <span class="text-xs text-slate-600 font-mono">x (Lng): ${node.lng.toFixed(4)}, y (Lat): ${node.lat.toFixed(4)}</span>
-                    </div>
-                `);
-                layerGroupNodes.addLayer(marker);
-            });
-
-            document.getElementById('node-count-badge').textContent = `${nodes.length} Nodos`;
-        }
-
-        function onMapClick(e) {
-            const newId = `N${customNodeIndex++}`;
-            const colors = ['#0891b2', '#db2777', '#9333ea', '#65a30d', '#d97706'];
-            const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-            const newNode = {
-                id: newId,
-                name: `Nodo Usuario ${newId}`,
-                lat: e.latlng.lat,
-                lng: e.latlng.lng,
-                color: randomColor
-            };
-
-            nodes.push(newNode);
-            let closest = nodes[0];
-            let minD = Infinity;
-            nodes.forEach(n => {
-                if (n.id !== newId) {
-                    const d = getFlatDistanceKm(n.lat, n.lng, newNode.lat, newNode.lng);
-                    if (d < minD) { minD = d; closest = n; }
-                }
-            });
-            MESH_CONNECTIONS.push([newId, closest.id]);
-
-            updateNodeSelects();
-            renderMapElements();
-            calculateGeometry();
-            calculateGraphRoutes();
-        }
-
-        function resetGraph() {
-            nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
-            customNodeIndex = 1;
-            map.flyTo(TENANGO_CENTER, 15);
-            updateNodeSelects();
-            renderMapElements();
-            calculateGeometry();
-            calculateGraphRoutes();
-        }
-
-        function updateNodeSelects() {
-            const selects = ['select-p1', 'select-p2', 'select-graph-start', 'select-graph-end'];
+    <!-- MODAL DE AUTENTICACIÓN / PORTAL DE TUTORES -->
+    <div class="modal-overlay" id="modal-auth">
+        <div class="modal-card">
+            <button class="modal-close" onclick="cerrarModalAuth()">&times;</button>
             
-            selects.forEach(selectId => {
-                const selectEl = document.getElementById(selectId);
-                const currentVal = selectEl.value;
-                selectEl.innerHTML = '';
-
-                nodes.forEach(node => {
-                    const opt = document.createElement('option');
-                    opt.value = node.id;
-                    opt.textContent = `[${node.id}] ${node.name}`;
-                    selectEl.appendChild(opt);
-                });
-
-                if (currentVal && nodes.some(n => n.id === currentVal)) {
-                    selectEl.value = currentVal;
-                }
-            });
-
-            if (nodes.length >= 2) {
-                if (!document.getElementById('select-p2').value || document.getElementById('select-p1').value === document.getElementById('select-p2').value) {
-                    document.getElementById('select-p1').value = 'A';
-                    document.getElementById('select-p2').value = 'D';
-                }
-                if (!document.getElementById('select-graph-end').value || document.getElementById('select-graph-start').value === document.getElementById('select-graph-end').value) {
-                    document.getElementById('select-graph-start').value = 'A';
-                    document.getElementById('select-graph-end').value = 'D';
-                }
-            }
-        }
-
-        /* ==========================================================================
-           GEOLOCALIZACIÓN DEL USUARIO
-           ========================================================================== */
-
-        function getUserLocation() {
-            if (!navigator.geolocation) {
-                alert("Tu navegador no soporta la API de Geolocalización.");
-                return;
-            }
-
-            const btn = document.getElementById('btn-geolocation');
-            btn.classList.add('animate-pulse');
-
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const lat = position.coords.latitude;
-                    const lng = position.coords.longitude;
-
-                    nodes = nodes.filter(n => n.id !== 'GPS');
-                    const userNode = {
-                        id: 'GPS',
-                        name: '📍 Mi Ubicación',
-                        lat: lat,
-                        lng: lng,
-                        color: '#dc2626'
-                    };
-
-                    nodes.unshift(userNode);
-                    MESH_CONNECTIONS.push(['GPS', 'A']);
-
-                    map.flyTo([lat, lng], 16);
-                    updateNodeSelects();
-                    renderMapElements();
-                    calculateGeometry();
-                    calculateGraphRoutes();
-
-                    btn.classList.remove('animate-pulse');
-                },
-                (error) => {
-                    alert("No se pudo obtener tu ubicación: " + error.message);
-                    btn.classList.remove('animate-pulse');
-                }
-            );
-        }
-
-        /* ==========================================================================
-           MÓDULO 1: DISTANCIA Y PUNTO MEDIO (M)
-           ========================================================================== */
-
-        function calculateGeometry() {
-            const id1 = document.getElementById('select-p1').value;
-            const id2 = document.getElementById('select-p2').value;
-
-            layerGroupHighlights.clearLayers();
-
-            if (!id1 || !id2 || id1 === id2) {
-                document.getElementById('res-dist-2d').textContent = "Selecciona 2 nodos distintos";
-                document.getElementById('res-dist-real').textContent = "-";
-                document.getElementById('res-midpoint').textContent = "-";
-                return;
-            }
-
-            const n1 = nodes.find(n => n.id === id1);
-            const n2 = nodes.find(n => n.id === id2);
-
-            const x1 = n1.lng, y1 = n1.lat;
-            const x2 = n2.lng, y2 = n2.lat;
-
-            const dx = x2 - x1;
-            const dy = y2 - y1;
-            const dist2D = Math.sqrt(dx * dx + dy * dy);
-
-            const distKm = getFlatDistanceKm(y1, x1, y2, x2);
-
-            const midX = (x1 + x2) / 2;
-            const midY = (y1 + y2) / 2;
-
-            document.getElementById('res-dist-2d').textContent = `${dist2D.toFixed(5)} unidades`;
-            document.getElementById('res-dist-real').textContent = `${distKm.toFixed(3)} km (${(distKm*1000).toFixed(0)} m)`;
-            document.getElementById('res-midpoint').textContent = `M = (${midX.toFixed(4)}, ${midY.toFixed(4)})`;
-
-            const line = L.polyline([[y1, x1], [y2, x2]], {
-                color: '#db2777',
-                weight: 3.5,
-                dashArray: '6, 8'
-            });
-            layerGroupHighlights.addLayer(line);
-
-            const midIcon = L.divIcon({
-                className: 'midpoint-node-icon',
-                html: `M`,
-                iconSize: [26, 26],
-                iconAnchor: [13, 13]
-            });
-
-            const midMarker = L.marker([midY, midX], { icon: midIcon });
-            midMarker.bindPopup(`
-                <div class="text-slate-900 font-sans p-1">
-                    <strong class="text-sm font-bold text-pink-600">Punto Medio M</strong><br>
-                    <span class="text-xs">Entre Nodo [${n1.id}] y Nodo [${n2.id}]</span><br>
-                    <span class="text-xs font-mono">x: ${midX.toFixed(4)}, y: ${midY.toFixed(4)}</span>
+            <div id="auth-seccion-tutor">
+                <h3>Portal del Tutor / Padre de Familia</h3>
+                <div class="tabs-sub" style="margin-top:15px;">
+                    <button class="sub-tab active" id="tab-auth-login" onclick="verTabAuth('login')">Ingresar</button>
+                    <button class="sub-tab" id="tab-auth-registro" onclick="verTabAuth('registro')">Registrarse</button>
                 </div>
-            `);
-            layerGroupHighlights.addLayer(midMarker);
 
-            renderGeometryProcedureClean(n1, n2, x1, y1, x2, y2, dx, dy, dist2D, midX, midY);
-        }
+                <!-- LOGIN TUTOR -->
+                <form id="form-login-tutor" onsubmit="loginTutor(event)">
+                    <input type="email" id="login-email" class="input-std" placeholder="Correo Electrónico" required autocomplete="off">
+                    <input type="password" id="login-pwd" class="input-std" placeholder="Contraseña" required>
+                    <button type="submit" class="btn-primary block">Entrar al Portal</button>
+                </form>
 
-        function renderGeometryProcedureClean(n1, n2, x1, y1, x2, y2, dx, dy, dist2D, midX, midY) {
-            document.getElementById('math-dist-sub').innerHTML = `
-                &bull; P1(${n1.id}): (x1 = ${x1.toFixed(4)}, y1 = ${y1.toFixed(4)})<br>
-                &bull; P2(${n2.id}): (x2 = ${x2.toFixed(4)}, y2 = ${y2.toFixed(4)})<br>
-                1. Resta de Coordenadas: dx = ${x2.toFixed(4)} - ${x1.toFixed(4)} = ${dx.toFixed(4)}, dy = ${y2.toFixed(4)} - ${y1.toFixed(4)} = ${dy.toFixed(4)}<br>
-                2. Elevar al Cuadrado: (${dx.toFixed(4)})<sup>2</sup> + (${dy.toFixed(4)})<sup>2</sup> = ${(dx*dx).toFixed(6)} + ${(dy*dy).toFixed(6)} = ${(dx*dx + dy*dy).toFixed(6)}<br>
-                3. Raíz Cuadrada Final: d = &radic;(${(dx*dx + dy*dy).toFixed(6)}) = <strong>${dist2D.toFixed(5)} unidades</strong>
-            `;
+                <!-- REGISTRO TUTOR -->
+                <form id="form-reg-tutor" class="hidden" onsubmit="registroTutor(event)">
+                    <input type="text" id="reg-nombre" class="input-std" placeholder="Nombre Completo" required autocomplete="off">
+                    <input type="email" id="reg-email" class="input-std" placeholder="Correo Electrónico" required autocomplete="off">
+                    <input type="password" id="reg-pwd" class="input-std" placeholder="Contraseña" required>
+                    <input type="text" id="reg-tel" class="input-std" placeholder="Teléfono de contacto" autocomplete="off">
+                    <button type="submit" class="btn-primary block">Crear Cuenta</button>
+                </form>
+            </div>
 
-            document.getElementById('math-mid-sub').innerHTML = `
-                &bull; Coordenada x_m = (x1 + x2) / 2 = (${x1.toFixed(4)} + ${x2.toFixed(4)}) / 2 = ${(x1+x2).toFixed(4)} / 2 = <strong>${midX.toFixed(4)}</strong><br>
-                &bull; Coordenada y_m = (y1 + y2) / 2 = (${y1.toFixed(4)} + ${y2.toFixed(4)}) / 2 = ${(y1+y2).toFixed(4)} / 2 = <strong>${midY.toFixed(4)}</strong><br>
-                &bull; <strong>Punto Medio M = (${midX.toFixed(4)}, ${midY.toFixed(4)})</strong>
-            `;
-        }
+            <!-- SECCIÓN PANEL DE ADMINISTRACIÓN ABCM NIÑOS (PRIVADO) -->
+            <div id="panel-abcm-tutor" class="hidden">
+                <h3>Panel de Gestión de Perfiles (ABCM)</h3>
+                <button class="btn-secondary" onclick="cerrarSesionTutor()">Cerrar Sesión Tutor</button>
+                <hr style="margin: 15px 0;">
 
-        /* ==========================================================================
-           MÓDULO 2: TEORÍA DE GRAFOS & DIJKSTRA (RUTA MÁS CORTA VS LARGA)
-           ========================================================================== */
+                <h4>Agregar Nuevo Perfil de Niño (Alta)</h4>
+                <form onsubmit="altaNino(event)">
+                    <input type="text" id="alta-nombre" class="input-std" placeholder="Nombre del niño" required>
+                    <input type="number" id="alta-edad" class="input-std" placeholder="Edad" required>
+                    <input type="text" id="alta-grado" class="input-std" placeholder="Grado Escolar (Ej. 3° Primaria)" required>
+                    <select id="alta-genero" class="input-std">
+                        <option value="Niño">Niño</option>
+                        <option value="Niña">Niña</option>
+                    </select>
+                    <button type="submit" class="btn-primary block">Guardar Perfil</button>
+                </form>
 
-        let currentShortestRes = null;
-        let currentLongestRes = null;
+                <h4 style="margin-top: 20px;">Niños Registrados (Modificación, Baja, Consultas y QR)</h4>
+                <div id="lista-ninos-abcm" class="abcm-list"></div>
+            </div>
+        </div>
+    </div>
 
-        function calculateGraphRoutes(mode = 'shortest') {
-            const startId = document.getElementById('select-graph-start').value;
-            const endId = document.getElementById('select-graph-end').value;
-        
-            layerGroupRoutes.clearLayers();
-        
-            if (!startId || !endId || startId === endId) {
-                document.getElementById('route-short-path').textContent = "Selecciona dos nodos distintos";
-                document.getElementById('route-short-dist').textContent = "0.00 km";
-                document.getElementById('route-long-path').textContent = "Selecciona dos nodos distintos";
-                document.getElementById('route-long-dist').textContent = "0.00 km";
-                return;
-            }
-        
-            const adj = {};
-            nodes.forEach(n => adj[n.id] = []);
-        
-            MESH_CONNECTIONS.forEach(([uId, vId]) => {
-                const u = nodes.find(n => n.id === uId);
-                const v = nodes.find(n => n.id === vId);
-                if (u && v) {
-                    const w = getFlatDistanceKm(u.lat, u.lng, v.lat, v.lng);
-                    adj[uId].push({ node: vId, weight: w });
-                    adj[vId].push({ node: uId, weight: w });
-                }
-            });
-        
-            currentShortestRes = runDijkstra(adj, startId, endId);
-            currentLongestRes = runLongestSimplePath(adj, startId, endId);
-        
-            if (currentShortestRes && currentShortestRes.path.length > 0) {
-                document.getElementById('route-short-path').textContent = currentShortestRes.path.join(" -> ");
-                document.getElementById('route-short-dist').textContent = `${currentShortestRes.distance.toFixed(3)} km`;
-            }
-        
-            if (currentLongestRes && currentLongestRes.path.length > 0) {
-                document.getElementById('route-long-path').textContent = currentLongestRes.path.join(" -> ");
-                document.getElementById('route-long-dist').textContent = `${currentLongestRes.distance.toFixed(3)} km`;
-            }
-        
-            if (mode === 'shortest' && currentShortestRes && currentShortestRes.path.length > 0) {
-                const pathCoords = currentShortestRes.path.map(id => {
-                    const n = nodes.find(x => x.id === id);
-                    return [n.lat, n.lng];
-                });
-            
-                const polyShort = L.polyline(pathCoords, { color: '#059669', weight: 6, opacity: 0.95 });
-                layerGroupRoutes.addLayer(polyShort);
-
-                renderRouteStepByStep(currentShortestRes, "Ruta Más Corta (Dijkstra)");
-            
-            } else if (mode === 'longest' && currentLongestRes && currentLongestRes.path.length > 0) {
-                const pathCoordsLong = currentLongestRes.path.map(id => {
-                    const n = nodes.find(x => x.id === id);
-                    return [n.lat, n.lng];
-                });
-            
-                const polyLong = L.polyline(pathCoordsLong, { color: '#d97706', weight: 5, opacity: 0.95, dashArray: '8, 8' });
-                layerGroupRoutes.addLayer(polyLong);
-            
-                renderRouteStepByStep(currentLongestRes, "Ruta Más Larga (Camino Simple)");
-            }
-        }        
-
-        function runDijkstra(adj, start, end) {
-            const distances = {};
-            const previous = {};
-            const queue = [];
-
-            nodes.forEach(n => {
-                distances[n.id] = Infinity;
-                previous[n.id] = null;
-                queue.push(n.id);
-            });
-
-            distances[start] = 0;
-
-            while (queue.length > 0) {
-                queue.sort((a, b) => distances[a] - distances[b]);
-                const u = queue.shift();
-
-                if (u === end) break;
-
-                if (adj[u]) {
-                    adj[u].forEach(neighbor => {
-                        const alt = distances[u] + neighbor.weight;
-                        if (alt < distances[neighbor.node]) {
-                            distances[neighbor.node] = alt;
-                            previous[neighbor.node] = u;
-                        }
-                    });
-                }
-            }
-
-            const path = [];
-            let curr = end;
-            while (curr) {
-                path.unshift(curr);
-                curr = previous[curr];
-            }
-
-            return { path, distance: distances[end] };
-        }
-
-        function runLongestSimplePath(adj, start, end) {
-            let maxPath = [];
-            let maxDist = -1;
-
-            function dfs(current, visited, currentDist, currentPath) {
-                if (current === end) {
-                    if (currentDist > maxDist) {
-                        maxDist = currentDist;
-                        maxPath = [...currentPath];
-                    }
-                    return;
-                }
-
-                if (adj[current]) {
-                    adj[current].forEach(neighbor => {
-                        if (!visited.has(neighbor.node)) {
-                            visited.add(neighbor.node);
-                            currentPath.push(neighbor.node);
-                            dfs(neighbor.node, visited, currentDist + neighbor.weight, currentPath);
-                            currentPath.pop();
-                            visited.delete(neighbor.node);
-                        }
-                    });
-                }
-            }
-
-            const visited = new Set([start]);
-            dfs(start, visited, 0, [start]);
-
-            return { path: maxPath, distance: maxDist };
-        }
-
-        function renderRouteStepByStep(routeRes, title = "Ruta") {
-            const container = document.getElementById('route-step-by-step');
-            container.innerHTML = '';
-
-            if (!routeRes || !routeRes.path || routeRes.path.length < 2) {
-                container.innerHTML = `<div class="text-slate-400">Sin ruta calculada.</div>`;
-                return;
-            }
-        
-            let accum = 0;
-            const steps = [];
-        
-            const isShort = title.includes("Corta");
-            const colorClass = isShort ? "text-emerald-400 border-emerald-500" : "text-amber-400 border-amber-500";
-        
-            steps.push(`
-                <div class="mb-2 font-bold text-xs uppercase tracking-wider ${colorClass}">
-                    Desglose: ${title}
-                </div>
-            `);
-            
-            for (let i = 0; i < routeRes.path.length - 1; i++) {
-                const uId = routeRes.path[i];
-                const vId = routeRes.path[i + 1];
-                const u = nodes.find(n => n.id === uId);
-                const v = nodes.find(n => n.id === vId);
-            
-                const segDist = getFlatDistanceKm(u.lat, u.lng, v.lat, v.lng);
-                accum += segDist;
-            
-                steps.push(`
-                    <div class="bg-slate-950 p-2.5 rounded-lg border-l-2 ${isShort ? 'border-emerald-500' : 'border-amber-500'} flex justify-between items-center my-1.5 border-t border-r border-b border-slate-800">
-                        <div>
-                            <span class="${isShort ? 'text-emerald-400' : 'text-amber-400'} font-bold">Tramo ${i+1}:</span> 
-                            <span>Nodo [${uId}] -> Nodo [${vId}]</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-slate-200 font-bold">${segDist.toFixed(3)} km</span><br>
-                            <span class="text-[9px] text-slate-500">Suma: ${accum.toFixed(3)} km</span>
-                        </div>
-                    </div>
-                `);
-            }
-        
-            steps.push(`
-                <div class="pt-2 font-bold ${isShort ? 'text-emerald-400' : 'text-amber-400'} text-right border-t border-slate-800">
-                    Suma Total Acumulada: ${accum.toFixed(3)} km
-                </div>
-            `);
-            
-            container.innerHTML = steps.join('');
-        }
-
-        /* ==========================================================================
-           MÓDULO 3: CUESTIONARIO Y EVALUACIÓN
-           ========================================================================== */
-
-        function generateNewQuizQuestion() {
-            if (nodes.length < 2) return;
-
-            document.getElementById('quiz-feedback-badge').classList.add('hidden');
-            document.getElementById('quiz-procedure-container').classList.add('hidden');
-            document.getElementById('quiz-user-input').value = '';
-
-            const idx1 = Math.floor(Math.random() * nodes.length);
-            let idx2 = Math.floor(Math.random() * nodes.length);
-            while (idx1 === idx2) idx2 = Math.floor(Math.random() * nodes.length);
-
-            const n1 = nodes[idx1];
-            const n2 = nodes[idx2];
-
-            const types = ['DIST_CARTESIANA', 'PUNTO_MEDIO_X', 'PUNTO_MEDIO_Y'];
-            const qType = types[Math.floor(Math.random() * types.length)];
-
-            if (qType === 'DIST_CARTESIANA') {
-                const dx = n2.lng - n1.lng;
-                const dy = n2.lat - n1.lat;
-                const d = Math.sqrt(dx * dx + dy * dy);
-
-                currentQuiz = {
-                    type: 'DIST_CARTESIANA',
-                    title: 'Distancia Cartesiana 2D',
-                    n1: n1,
-                    n2: n2,
-                    answer: parseFloat(d.toFixed(4)),
-                    question: `Calcula la distancia cartesiana d = &radic;((x2 - x1)<sup>2</sup> + (y2 - y1)<sup>2</sup>) entre el <strong>Nodo [${n1.id}] (${n1.name})</strong> en (x1 = ${n1.lng.toFixed(4)}, y1 = ${n1.lat.toFixed(4)}) y el <strong>Nodo [${n2.id}] (${n2.name})</strong> en (x2 = ${n2.lng.toFixed(4)}, y2 = ${n2.lat.toFixed(4)}). (Ingresa con 4 decimales).`
-                };
-            } else if (qType === 'PUNTO_MEDIO_X') {
-                const midX = (n1.lng + n2.lng) / 2;
-                currentQuiz = {
-                    type: 'PUNTO_MEDIO_X',
-                    title: 'Punto Medio - Coordenada X_m',
-                    n1: n1,
-                    n2: n2,
-                    answer: parseFloat(midX.toFixed(4)),
-                    question: `Calcula únicamente la <strong>coordenada X_m</strong> del Punto Medio M entre el <strong>Nodo [${n1.id}]</strong> (x1 = ${n1.lng.toFixed(4)}) y el <strong>Nodo [${n2.id}]</strong> (x2 = ${n2.lng.toFixed(4)}) usando la fórmula x_m = (x1 + x2) / 2.`
-                };
-            } else {
-                const midY = (n1.lat + n2.lat) / 2;
-                currentQuiz = {
-                    type: 'PUNTO_MEDIO_Y',
-                    title: 'Punto Medio - Coordenada Y_m',
-                    n1: n1,
-                    n2: n2,
-                    answer: parseFloat(midY.toFixed(4)),
-                    question: `Calcula únicamente la <strong>coordenada Y_m</strong> del Punto Medio M entre el <strong>Nodo [${n1.id}]</strong> (y1 = ${n1.lat.toFixed(4)}) y el <strong>Nodo [${n2.id}]</strong> (y2 = ${n2.lat.toFixed(4)}) usando la fórmula y_m = (y1 + y2) / 2.`
-                };
-            }
-
-            document.getElementById('quiz-type-badge').textContent = currentQuiz.title;
-            document.getElementById('quiz-question-text').innerHTML = currentQuiz.question;
-
-            prepareQuizProcedureClean();
-        }
-
-        function evaluateQuizAnswer() {
-            if (!currentQuiz) return;
-
-            const userInput = parseFloat(document.getElementById('quiz-user-input').value);
-            const badge = document.getElementById('quiz-feedback-badge');
-            badge.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
-
-            if (isNaN(userInput)) {
-                badge.className = "p-3.5 rounded-xl text-center font-bold text-xs bg-amber-50 text-amber-800 border border-amber-200";
-                badge.innerHTML = "⚠️ Ingresa un número válido antes de enviar.";
-                return;
-            }
-
-            const diff = Math.abs(userInput - currentQuiz.answer);
-
-            if (diff <= 0.005) {
-                badge.className = "p-3.5 rounded-xl text-center font-bold text-sm bg-emerald-50 text-emerald-800 border border-emerald-200";
-                badge.innerHTML = "🎉 ¡Correcto!";
-            } else {
-                badge.className = "p-3.5 rounded-xl text-center font-bold text-sm bg-rose-50 text-rose-800 border border-rose-200";
-                badge.innerHTML = "❌ Incorrecto";
-            }
-        }
-
-        function prepareQuizProcedureClean() {
-            const n1 = currentQuiz.n1;
-            const n2 = currentQuiz.n2;
-
-            const formulaEl = document.getElementById('quiz-proc-formula');
-            const subEl = document.getElementById('quiz-proc-substitution');
-            const resEl = document.getElementById('quiz-proc-result');
-
-            if (currentQuiz.type === 'DIST_CARTESIANA') {
-                formulaEl.innerHTML = `d = &radic;((x2 - x1)<sup>2</sup> + (y2 - y1)<sup>2</sup>)`;
-                
-                const dx = n2.lng - n1.lng;
-                const dy = n2.lat - n1.lat;
-
-                subEl.innerHTML = `
-                    1. Coordenadas P1(${n1.id}): x1 = ${n1.lng.toFixed(4)}, y1 = ${n1.lat.toFixed(4)}<br>
-                    2. Coordenadas P2(${n2.id}): x2 = ${n2.lng.toFixed(4)}, y2 = ${n2.lat.toFixed(4)}<br>
-                    3. Restas: dx = ${dx.toFixed(4)}, dy = ${dy.toFixed(4)}<br>
-                    4. Suma de cuadrados: (${dx.toFixed(4)})<sup>2</sup> + (${dy.toFixed(4)})<sup>2</sup> = ${(dx*dx + dy*dy).toFixed(6)}<br>
-                    5. Raíz cuadrada final: &radic;(${(dx*dx + dy*dy).toFixed(6)}) = ${currentQuiz.answer}
-                `;
-                resEl.textContent = `Resultado Correcto: ${currentQuiz.answer} unidades`;
-            } else if (currentQuiz.type === 'PUNTO_MEDIO_X') {
-                formulaEl.innerHTML = `x_m = (x1 + x2) / 2`;
-                subEl.innerHTML = `
-                    1. Sustitución de valores:<br>
-                    &nbsp;&nbsp;x1 = ${n1.lng.toFixed(4)}, x2 = ${n2.lng.toFixed(4)}<br>
-                    2. Suma de coordenadas x:<br>
-                    &nbsp;&nbsp;${n1.lng.toFixed(4)} + ${n2.lng.toFixed(4)} = ${(n1.lng + n2.lng).toFixed(4)}<br>
-                    3. División entre 2:<br>
-                    &nbsp;&nbsp;${(n1.lng + n2.lng).toFixed(4)} / 2 = ${currentQuiz.answer}
-                `;
-                resEl.textContent = `Coordenada X_m = ${currentQuiz.answer}`;
-            } else {
-                formulaEl.innerHTML = `y_m = (y1 + y2) / 2`;
-                subEl.innerHTML = `
-                    1. Sustitución de valores:<br>
-                    &nbsp;&nbsp;y1 = ${n1.lat.toFixed(4)}, y2 = ${n2.lat.toFixed(4)}<br>
-                    2. Suma de coordenadas y:<br>
-                    &nbsp;&nbsp;${n1.lat.toFixed(4)} + ${n2.lat.toFixed(4)} = ${(n1.lat + n2.lat).toFixed(4)}<br>
-                    3. División entre 2:<br>
-                    &nbsp;&nbsp;${(n1.lat + n2.lat).toFixed(4)} / 2 = ${currentQuiz.answer}
-                `;
-                resEl.textContent = `Coordenada Y_m = ${currentQuiz.answer}`;
-            }
-        }
-
-        /* ==========================================================================
-           MATEMÁTICA Y AUXILIARES
-           ========================================================================== */
-
-        function getFlatDistanceKm(lat1, lon1, lat2, lon2) {
-            const dx = (lon2 - lon1) * 111.32 * Math.cos(((lat1 + lat2) / 2) * (Math.PI / 180));
-            const dy = (lat2 - lat1) * 110.57;
-            return Math.sqrt(dx * dx + dy * dy);
-        }
-
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
-                btn.classList.add('text-slate-600', 'hover:text-slate-900');
-            });
-
-            document.getElementById(tabId).classList.remove('hidden');
-            const activeBtn = document.getElementById(`btn-${tabId}`);
-            activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
-            activeBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
-        }
-
-        function toggleContainer(containerId) {
-            const el = document.getElementById(containerId);
-            el.classList.toggle('hidden');
-        }
-    </script>
+    <!-- JavaScript de Flask -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>
